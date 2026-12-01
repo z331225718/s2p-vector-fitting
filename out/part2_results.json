@@ -1,0 +1,127 @@
+{
+  "file": "idem_4port_adaptive_model.s4p",
+  "ports": 4,
+  "points": 2002,
+  "f_start_hz": 0.0,
+  "f_stop_hz": 40000000000.0,
+  "n_responses": 16,
+  "z0": 50.0,
+  "data_sigma_max": 1.0312930170547698,
+  "data_is_passive": false,
+  "adaptive": {
+    "order": 10,
+    "seconds": 0.5514564514160156,
+    "rel_rms": 0.849180224251726,
+    "n_passes": 5
+  },
+  "adaptive_history": [
+    {
+      "pass": 0,
+      "order": 4,
+      "err": NaN
+    },
+    {
+      "pass": 1,
+      "order": 6,
+      "err": NaN
+    },
+    {
+      "pass": 2,
+      "order": 8,
+      "err": NaN
+    },
+    {
+      "pass": 3,
+      "order": 10,
+      "err": NaN
+    },
+    {
+      "pass": 4,
+      "order": 10,
+      "err": NaN
+    }
+  ],
+  "fixed_order": [
+    {
+      "order": 8,
+      "rel_rms": 0.9149552725654719,
+      "sigma_max": 1.2963799563324103
+    },
+    {
+      "order": 12,
+      "rel_rms": 0.9052836290324764,
+      "sigma_max": 1.3861195794390568
+    },
+    {
+      "order": 16,
+      "rel_rms": 0.8948490243475169,
+      "sigma_max": 1.3491414710332246
+    },
+    {
+      "order": 20,
+      "rel_rms": 0.8849487100953497,
+      "sigma_max": 1.1349873770879069
+    },
+    {
+      "order": 30,
+      "rel_rms": 0.744526077754222,
+      "sigma_max": 0.4338948227415316
+    },
+    {
+      "order": 40,
+      "rel_rms": 0.7212451899380956,
+      "sigma_max": 0.9193751551535854
+    },
+    {
+      "order": 60,
+      "rel_rms": 0.6391300124754725,
+      "sigma_max": 1.1318247461271533
+    },
+    {
+      "order": 80,
+      "rel_rms": 0.4582593134782683,
+      "sigma_max": 1.033682120068064
+    },
+    {
+      "order": 120,
+      "rel_rms": 3.6969512354394984e-14,
+      "sigma_max": 1.031293017054791
+    }
+  ],
+  "passivity": {
+    "order": 8,
+    "violation_before": 0.2963836728804916,
+    "violation_after": 0.0,
+    "max_delta_S": 0.3195047949438057,
+    "ratio_delta_to_violation": 1.078010781898357,
+    "seconds": 1.1058852672576904,
+    "rel_rms_before": 0.9149552725654719,
+    "rel_rms_after": 0.9174478232056072
+  },
+  "delay": {
+    "tau_s": 3.34e-09,
+    "phase_cycles_dc_to_40ghz": 133.6,
+    "curve": [
+      {
+        "order": 10,
+        "rel_rms": 0.7488250625576873
+      },
+      {
+        "order": 20,
+        "rel_rms": 0.5251454341124658
+      },
+      {
+        "order": 40,
+        "rel_rms": 0.4165007966193924
+      },
+      {
+        "order": 80,
+        "rel_rms": 0.31583069387368196
+      },
+      {
+        "order": 160,
+        "rel_rms": 0.1986899299711514
+      }
+    ]
+  }
+}

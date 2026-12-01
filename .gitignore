@@ -1,0 +1,28 @@
+# --- generated / intermediate -------------------------------------------
+out/ng*/
+out/ngspice_test/
+out/preview/
+out/html_preview/
+*.npz
+
+# keep the provenance JSONs, they are small and referenced by the slides
+!out/part1_results.json
+!out/part2_results.json
+
+# --- python --------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# --- editors / os --------------------------------------------------------
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+~$*
+
+# --- large or machine-specific -------------------------------------------
+*.s30p
+*.s60p
+*.s163p
