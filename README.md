@@ -1,118 +1,56 @@
-# s2p → 等效电路 · 教学 slides
+# 从 LTI 系统到等效电路：Vector Fitting、电路综合与 SI/PI 工程实践
 
-一套 35 页的中文技术分享材料，主题是**用 Vector Fitting 把 S 参数拟合成有理函数、再综合成 RLC 电路**，后半部分讲清商用工具 **IdEM** 的算法原理。
-
-所有图和第数字都由本目录的脚本真实跑出来，没有一个数字是手写的。
+一组面向组内技术交流的 **SI / PI 工程笔记与交互式演示课件**，主线从 LTI 系统的常系数微分方程与有理函数表示出发，梳理 **Vector Fitting** 的核心算法、导纳/阻抗两套等效电路综合推导、**Murata `0.1 µF` 电容 `.s2p`** 实测对比（导纳并联与全正串联对偶网表 + `ngspice` 频域/时域验证），再延伸到大规模多端口宏建模引擎 **IdEM**、**PDN × VRM × CPM 联仿**、**HSPICE `.rfm` 与状态空间加速**，以及**等效电路扫参反向构造可控串扰 `.s4p`**。
 
 ---
 
-## 交付物
+## 主要交付物
 
-| 文件 | 用途 |
+| 文件 | 说明 |
 |---|---|
-| `slides/s2p-vector-fitting.pptx` | 可编辑 PPT 版（35 页，16:9，图内嵌） |
-| `slides/s2p-vector-fitting.html` | 单文件网页放映版（图 base64 内嵌，离线可开，← → 翻页，可直接打印成 PDF） |
+| `slides/s2p-vector-fitting-pro.html` | **Pro 交互式单文件网页版（42 页，推荐）**：Swiss Editorial 排版，所有图像/内联矢量图/网表自包含，离线双击即开；内置 3 个互动演示（$s$ 平面极点拖拽、VF 迭代演示、电路逐项并联拼装）与网表查看抽屉 |
+| `slides/s2p-vector-fitting.html` | 标准网页版（39 页，交互演示 + 内嵌图） |
+| `slides/s2p-vector-fitting.pptx` | 可编辑 PPTX 版（39 页，16:9，内嵌高清图表与 GIF 动画） |
+| `netlists/cap_vf884.sp` | 按导纳 Π 型并联综合生成的 Murata 电容 SPICE 等效电路（12 条并联支路 / 32 元件） |
+| `netlists/cap_vf_series_pos.sp` | 按阻抗串联对偶 + 负留数 `R∥L` 吸收生成的全正元件 SPICE 等效电路（31 元件全部为正） |
+| `out/xtalk_sweep/channel_kc_*.s4p` | 等效电路扫参生成的 4 份严格无源四端口串扰示例（`k_C = 0.005 ~ 0.080`，`σ_max ≤ 0.99991`） |
 
-两份内容来自同一份 `code/slides_content.py`，不会漂移。
-
----
-
-## 课程主线
-
-1. **Part 1–3（页 4–23）**：一颗 Murata 0.1 µF MLCC 的 s2p
-   → 判定它是串联二端元件 → 梯度出 Zs → 矢量拟合 → 受约束 RLC 综合 → ngspice 回代 → **三方对比**
-2. **Part 4（页 24–26）**：扩到 4 端口 / 上千频点，延迟带来的"阶数墙"
-3. **Part 5（页 27–34）**：IdEM 的八步流水线、无源性、参数面板、导出形态
+课件文案同源于 `code/slides_content_v2.py`。
 
 ---
 
-## 关键结论（都能在 slides 里找到对应图）
+## 内容结构（Pro 版 42 页）
 
-| 项目 | 数值 | 来源 |
-|---|---|---|
-| 数据 | Murata GRM155R71C104KA88，401 点，100 Hz–6 GHz | 官网 SimSurfing 接口 |
-| 串联性判据 | `S11+S21 = 1`，`Z11=Z12=Z22`（相对差 7×10⁻¹⁶） | `out/part1_results.json` |
-| 自由 VF（24 阶） | 全局 RMS 7.4×10⁻⁸，**逐点中位 1.1×10⁻⁶** | 同上 |
-| RLC 综合 | 14 支路 / 29 元件，中位误差 5.2×10⁻³ | `netlists/fit_model.sp` |
-| **我们的电路 vs s2p** | `|ΔS21|` **0.0013 dB rms / 0.0034 dB max**，`|ΔS11|` 9.5×10⁻⁴ | ngspice 回代 |
-| **官方网表 vs s2p** | `|ΔS21|` 0.0018 dB rms / 0.0037 dB max，`|ΔS11|` 2.0×10⁻⁴ | 同上 |
-| ngspice 链路自检 | 对解析解误差 2.2×10⁻⁹ | `test_ngspice.py` |
-| 深谐振对照 | `|Z|min`：数据 0.0207 Ω@26.6 MHz，我们 0.0373 Ω@31.8 MHz，官方 0.0207 Ω | 教学用"第三个陷阱" |
-| 4 端口 | 2002 点 / 16 个响应 / 0–40 GHz，数据自身 σ_max = 1.031 | `out/part2_results.json` |
-| 无源性加强 | 违规 0.296 → 0，响应移动 0.319（1.08× 违规深度） | 同上 |
-| 延迟墙 | 合成 3.34 ns 通道，160 阶仍只有 0.20 | 同上 |
-
----
-
-## 目录结构
-
-```
-code/
-  vfit.py             教学版矢量拟合（可读、带注释；已验证极点精确找回）
-  sparam_lib.py       S/Z 互转、RLC 约束综合、SPICE 网表生成、ngspice 回代
-  build_part1.py      电容案例全流程 → out/part1_results.json
-  build_part2.py      4 端口 / 无源性 / 延迟案例 → out/part2_results.json
-  figures.py          全部 12 张插图
-  slides_content.py   ★ deck 的唯一内容源（35 页文案 + 数字）
-  render_pptx.py      → slides/s2p-vector-fitting.pptx
-  render_html.py      → slides/s2p-vector-fitting.html
-  test_vfit.py        VF 正确性门禁（已知极点系统）
-  test_ngspice.py     ngspice 链路正确性门禁
-  shot_html.py        HTML 截图（排版自查）
-data/                 Murata s2p + 官方 .mod（3 个容值）
-netlists/             我们合成的网表 + 官方网表
-figs/                 12 张插图
-out/                  结果 JSON / npz / ngspice 中间文件 / 预览图
-notes/idem_principles.md   IdEM 逆向资料整理（带出处标注）
-```
-
-## 数据来源（Murata SimSurfing）
-
-s2p 和官方 `.mod` 网表都是直接从 SimSurfing 的接口取的（不需要登录）：
-
-```
-https://ds.murata.co.jp/simserve/characteristics?ReqType=GetSparameter&partnumbers=<P/N>
-https://ds.murata.co.jp/simserve/characteristics?ReqType=GetNetList&partnumbers=<P/N>
-```
-
-本篇用的三个型号（都带官方网表，可做"标准答案"对比）：
-
-| P/N | 规格 | 低频容值 | 自谐振 |
-|---|---|---|---|
-| `GRM155R71C104KA88` | 0402 / X7R / 0.1 µF / 16 V | 0.1 µF | ~26.6 MHz |
-| `GRM155R61A105KE15` | 0402 / X5R / 1 µF / 10 V | 1 µF | — |
-| `GRM21BR61A226ME51` | 0805 / X5R / 22 µF / 10 V | 22 µF | — |
-
-官方网表是 **15 段的串联链**（并联 RC + 并联 RLC + 串联合并项），和我们综合出来的
-14 段 29 元件拓扑是同一种语言 —— 这是整套材料能"三方对比"的前提。
+1. **Part 1 · 从 LTI 系统到 Vector Fitting（页 3–11）**
+   - LTI 电路 → 常系数微分方程 → 拉普拉斯变换 → 有理函数 $H(s)=B(s)/A(s)$ → 极点–留数展开
+   - 互动演示 1：$s$ 平面极点位置与时域冲激响应实时联动（支持鼠标拖动极点）
+   - 乘 $\sigma(s)$ 线性化求解极点、约去猜想极点、$\text{eig}(A - b\tilde{c}^T)$ 与 Pole Flipping
+   - 互动演示 2：真实 6 极点算例 VF 迭代收敛（Iter 0 误差 96.4% → Iter 2 收敛至 1.2%）
+2. **Part 2 · Vector Fitting 之后的电路综合（页 12–21）**
+   - $S \to Y$ 导纳 Π 型映射（2 端口 / 4 端口差分结构）与 $S \to Z$ 阻抗串联对偶路径
+   - 极点归类映射：常数项、一次项、实极点（串联 RL / 并联 RC）、共轭复极点对（四元件 RLC 支路）
+   - 文献中 3 处印刷符号差异核对与数值验算（残差 $3\times 10^{-16}$）
+   - 互动演示 3：局部等效电路逐项并联拼装
+3. **Part 3 · Murata 电容 `.s2p` 实测算例与官方 SPICE 对比（页 22–32）**
+   - `GRM155R71C104KA88`（`0.1 µF`, 0402, 100 Hz – 6 GHz）拟合（`skrf.VectorFitting` 与等价 MATLAB `rational()`）
+   - 导纳并联法（32 元件）vs 官方 `.mod`（33 元件）的频域 / 时域 `ngspice` 核对：频域 $|\Delta S_{21}|$ 0.0002 dB rms，SRF 对齐 26.623 MHz，瞬态最大偏差 1.95 µV
+   - 阻抗串联对偶 + 负留数转 `R∥L`：得到 **31 / 31 全正元件**，与官方 `.mod` 各级参数相对偏差中位数 0.09%
+4. **Part 4 · 多端口扩展、IdEM 调研与 SI/PI 工程延伸（页 33–42）**
+   - 30 / 163 端口三大瓶颈（共享极点、自动定阶与假极点、无源性）及 IdEM 八步流程、Adding & Skimming 与 Hamiltonian 无源性加强
+   - SI/PI 工具链共同数学表达（宽带 EM 自适应扫频 / 递归卷积瞬态 / 有限频域外推边界）
+   - **延伸 01**：多端口 PDN 宏模型 × 非线性 VRM × 芯片 CPM 三方闭环时域联仿与三级电源跌落
+   - **延伸 02**：HSPICE `.rfm`（`VERSION 200600`）与极点–留数对应关系，以及状态空间 $O(1)$ 递推与块对角解耦加速
+   - **延伸 03**：等效电路扫参反向构造可控串扰 `.s4p`（保持 10 GHz RL 在 `−17.80 ~ −17.82 dB` 基本不变，NEXT/FEXT 抬升 `+23.4 / +23.9 dB`，全部严格无源）
 
 ---
 
-## 重建
+## 重建与校验
 
 ```bash
-cd code
-python build_part1.py      # ~20 s
-python build_part2.py      # ~2 min
-python figures.py          # ~30 s
-python render_pptx.py
-python render_html.py
+python code/build_capacitor_884.py         # Murata s2p -> VF -> 导纳并联综合 + ngspice 核对
+python code/build_capacitor_series_pos.py  # 阻抗串联对偶 -> 全正元件网表 + 官方 .mod 参数对照
+python code/demo_xtalk_sweep.py            # 等效电路扫参生成 4 份无源 .s4p 及三联图
+python code/render_html_pro.py             # 生成 42 页 slides/s2p-vector-fitting-pro.html
+python code/audit_content_pro.py           # 数值一致性与离线完整性审计
+python code/qa_html_pro.py                 # Playwright 全页布局/交互/打印回归测试
 ```
-
-依赖：numpy / scipy / matplotlib / python-pptx / scikit-rf / Pillow，ngspice，以及本机的
-`C:\Users\z3312\code\idem_research`（IdEM 复刻实现，用于拟合核心与无源性加强）。
-
----
-
-## 需要留意的地方
-
-- **IdEM 的机构归属**：公开资料普遍记载它源自 Politecnico di Torino 的 Grivet-Talocia 组，
-  但本机二进制里只有 `Copyright 2007–2025, Dassault Systemes Deutschland GmbH`。
-  slides 里这条是**带保留说法**的，讲的时候别当已核实事实。
-- **IdEM 参数默认值**有三处文档互相矛盾（`RejectPolesFactor`、`relocatePoles`、`threads`），
-  集中在 `notes/idem_principles.md` §4，slides 只写了确定的那些。
-- **第 16 页的"深谐振偏移 20%"是真的**，不是笔误：它和 `|ΔS21| = 0.003 dB` 同时成立，
-  因为谐振谷里 |Z| 只有 0.02 Ω，对全局最小二乘几乎没有权重。这一页就是讲这件事。
-- 4 端口案例用的是 `idem_refs/idem_4port_adaptive_model.s4p`（IdEM 自己导出的模型），
-  所以 120 阶能拟合到 10⁻¹⁴ —— 这不代表真实测量数据也能这样。
-- 延迟案例是**合成的**，只为演示机制，页面上有标注。

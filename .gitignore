@@ -3,11 +3,16 @@ out/ng*/
 out/ngspice_test/
 out/preview/
 out/html_preview/
+out/html_pro_qa/
+out/html_v2_preview/
+out/pptx_v2_preview/
 *.npz
 
 # keep the provenance JSONs, they are small and referenced by the slides
 !out/part1_results.json
 !out/part2_results.json
+!out/cap884_results.json
+!out/cap_series_pos_results.json
 
 # --- python --------------------------------------------------------------
 __pycache__/
